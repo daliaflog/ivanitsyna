@@ -6,36 +6,33 @@ import (
 	"unicode"
 )
 
-// Top возвращает слова по убыванию частоты и алфавиту.
-func Top(text string, count ...int) []string {
-	return topWords(strings.Fields(text), count...)
+// Top10 возвращает до десяти самых частых слов с учётом регистра и пунктуации.
+func Top10(str string) []string {
+	return topWords(str, 10, nil)
 }
 
-// TopNormalized игнорирует регистр и краевую пунктуацию (кроме повторных дефисов).
-func TopNormalized(text string, count ...int) []string {
-	words := strings.Fields(text)
-	for i, word := range words {
-		if len(word) > 1 && strings.Trim(word, "-") == "" {
-			continue
-		}
-		words[i] = strings.ToLower(strings.TrimFunc(word, unicode.IsPunct))
-	}
-
-	return topWords(words, count...)
+// Top10Normalized игнорирует регистр и краевую пунктуацию.
+func Top10Normalized(str string) []string {
+	return topWords(str, 10, normalize)
 }
 
-func topWords(words []string, count ...int) []string {
-	limit := 10
-	if len(count) > 0 {
-		limit = count[0]
+func normalize(word string) string {
+	if len(word) > 1 && strings.Trim(word, "-") == "" {
+		return word
 	}
+	return strings.ToLower(strings.TrimFunc(word, unicode.IsPunct))
+}
 
+func topWords(str string, limit int, transform func(string) string) []string {
 	if limit <= 0 {
 		return []string{}
 	}
 
-	counts := make(map[string]int, len(words))
-	for _, word := range words {
+	counts := make(map[string]int)
+	for _, word := range strings.Fields(str) {
+		if transform != nil {
+			word = transform(word)
+		}
 		if word != "" {
 			counts[word]++
 		}

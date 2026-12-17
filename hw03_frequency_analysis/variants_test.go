@@ -26,12 +26,12 @@ func TestTopBasicRules(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, Top(tt.text))
+			require.Equal(t, tt.want, Top10(tt.text))
 		})
 	}
 }
 
-func TestTopNormalized(t *testing.T) {
+func TestTop10Normalized(t *testing.T) {
 	tests := []struct {
 		name string
 		text string
@@ -52,15 +52,15 @@ func TestTopNormalized(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, TopNormalized(tt.text))
+			require.Equal(t, tt.want, Top10Normalized(tt.text))
 		})
 	}
 }
 
 func TestTopLimit(t *testing.T) {
-	for name, top := range map[string]func(string, ...int) []string{
-		"basic":      Top,
-		"normalized": TopNormalized,
+	for name, top := range map[string]func(string) []string{
+		"basic":      Top10,
+		"normalized": Top10Normalized,
 	} {
 		t.Run(name, func(t *testing.T) {
 			input := strings.Repeat("o n m l k j i h g f e d c b a ", 133) + strings.Repeat("z ", 99)
@@ -72,21 +72,9 @@ func TestTopLimit(t *testing.T) {
 	}
 }
 
-func TestTopOptionalCount(t *testing.T) {
-	for name, top := range map[string]func(string, ...int) []string{
-		"basic":      Top,
-		"normalized": TopNormalized,
-	} {
-		t.Run(name, func(t *testing.T) {
-			input := "l k j i h g f e d c b a l"
-			ordered := []string{"l", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"}
-			require.Equal(t, ordered[:10], top(input))
-			require.Equal(t, ordered[:3], top(input, 3))
-			require.Equal(t, ordered[:11], top(input, 11))
-			require.Equal(t, ordered, top(input, 20))
-			require.Empty(t, top(input, 0))
-			require.Empty(t, top(input, -1))
-			require.Empty(t, top("", 3))
-		})
+func TestTopWordsLimit(t *testing.T) {
+	for _, limit := range []int{-1, 0, 1, 2, 3, 10} {
+		want := []string{"z", "a", "b"}
+		require.Equal(t, want[:max(0, min(limit, len(want)))], topWords("a z b Z!", limit, normalize))
 	}
 }
