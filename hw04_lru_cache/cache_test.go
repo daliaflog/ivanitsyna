@@ -50,16 +50,38 @@ func TestCache(t *testing.T) {
 	})
 
 	t.Run("purge logic", func(t *testing.T) {
-		// Write me
+		c := NewCache(3)
+		for _, key := range []Key{"a", "b", "c", "d"} {
+			require.False(t, c.Set(key, key))
+		}
+		_, ok := c.Get("a")
+		require.False(t, ok)
+		require.True(t, c.Set("b", 42))
+		c.Get("c")
+		c.Set("e", nil)
+		_, ok = c.Get("d")
+		require.False(t, ok)
+		v, ok := c.Get("b")
+		require.True(t, ok)
+		require.Equal(t, 42, v)
+		v, ok = c.Get("e")
+		require.True(t, ok)
+		require.Nil(t, v)
+		c.Clear()
+		require.False(t, c.Set("b", 1))
 	})
 }
 
 func TestCacheMultithreading(t *testing.T) {
-	t.Skip() // Remove me if task with asterisk completed.
-
 	c := NewCache(10)
 	wg := &sync.WaitGroup{}
-	wg.Add(2)
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		for range 100 {
+			c.Clear()
+		}
+	}()
 
 	go func() {
 		defer wg.Done()
@@ -76,4 +98,15 @@ func TestCacheMultithreading(t *testing.T) {
 	}()
 
 	wg.Wait()
+	c.Clear()
+	require.False(t, c.Set("key", 1))
+}
+
+func TestDisabledCache(t *testing.T) {
+	for _, n := range []int{-1, 0} {
+		c := NewCache(n)
+		require.False(t, c.Set("", 1))
+		_, ok := c.Get("")
+		require.False(t, ok)
+	}
 }

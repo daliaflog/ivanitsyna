@@ -49,3 +49,23 @@ func TestList(t *testing.T) {
 		require.Equal(t, []int{70, 80, 60, 40, 10, 30, 50}, elems)
 	})
 }
+
+func TestLinks(t *testing.T) {
+	l := NewList()
+	a := l.PushBack(nil)
+	b := l.PushBack(1)
+	c := l.PushBack(2)
+	l.MoveToFront(b)
+	require.Same(t, b, l.Front())
+	require.Same(t, a, c.Prev)
+	require.Same(t, b, a.Prev)
+	l.Remove(a)
+	require.Nil(t, a.Next)
+	require.Nil(t, a.Prev)
+	require.Same(t, b, c.Prev)
+	l.Remove(b)
+	l.Remove(c)
+	require.Zero(t, l.Len())
+	require.Nil(t, l.Front())
+	require.Nil(t, l.Back())
+}
