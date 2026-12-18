@@ -68,3 +68,27 @@ func TestRun(t *testing.T) {
 		require.LessOrEqual(t, int64(elapsedTime), int64(sumTime/2), "tasks were run sequentially?")
 	})
 }
+
+func TestLimits(t *testing.T) {
+	for _, tc := range []struct {
+		limit, want int
+		err         error
+	}{
+		{-1, 3, nil},
+		{0, 3, nil},
+		{1, 1, ErrErrorsLimitExceeded},
+		{2, 2, ErrErrorsLimitExceeded},
+		{3, 3, ErrErrorsLimitExceeded},
+		{4, 3, nil},
+	} {
+		calls := 0
+		fail := func() error { calls++; return ErrErrorsLimitExceeded }
+
+		require.ErrorIs(t, Run([]Task{fail, fail, fail}, 1, tc.limit), tc.err)
+		require.Equal(t, tc.want, calls)
+	}
+
+	require.ErrorIs(t, Run(nil, 0, 1), ErrInvalidWorkers)
+	require.NoError(t, Run(nil, 4, 1))
+	require.NoError(t, Run([]Task{func() error { return nil }}, 5, 1))
+}
