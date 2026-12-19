@@ -115,3 +115,21 @@ func TestBadRules(t *testing.T) {
 		}
 	}
 }
+
+func TestSliceErrorPaths(t *testing.T) {
+	input := struct {
+		Phones []string `validate:"len:2"`
+		Scores []int    `validate:"min:0"`
+	}{[]string{"12", "3", "4"}, []int{-1, 0}}
+
+	var issues ValidationErrors
+	if !errors.As(Validate(input), &issues) || len(issues) != 3 {
+		t.Fatal(issues)
+	}
+
+	for i, want := range []string{"Phones[1]", "Phones[2]", "Scores[0]"} {
+		if issues[i].Field != want {
+			t.Errorf("получено %s, ожидалось %s", issues[i].Field, want)
+		}
+	}
+}

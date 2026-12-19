@@ -115,18 +115,23 @@ func validateField(v reflect.Value, name, tag string, failures *ValidationErrors
 			return fmt.Errorf("%w: %s: %w", ErrRule, raw, err)
 		}
 
-		apply := func(x reflect.Value) {
+		apply := func(x reflect.Value, index int) {
 			if problem := test(x); problem != nil {
-				*failures = append(*failures, ValidationError{name, fmt.Errorf("%s: %w", raw, problem)})
+				path := name
+				if index >= 0 {
+					path = fmt.Sprintf("%s[%d]", name, index)
+				}
+
+				*failures = append(*failures, ValidationError{path, fmt.Errorf("%s: %w", raw, problem)})
 			}
 		}
 
 		if v.Kind() == reflect.Slice {
 			for i := 0; i < v.Len(); i++ {
-				apply(v.Index(i))
+				apply(v.Index(i), i)
 			}
 		} else {
-			apply(v)
+			apply(v, -1)
 		}
 	}
 
