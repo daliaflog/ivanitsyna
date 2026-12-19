@@ -1,7 +1,26 @@
 syntax = "proto3";
 
 package event;
+option go_package = "github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/api;api";
 
 message Event {
-    // TODO
+  string id = 1;
+  string title = 2;
+  string user_id = 3;
+  string description = 4;
+  string start = 5; // RFC3339
+  string end = 6; // RFC3339
+  optional int64 reminder_ns = 7;
+}
+message Key { string id = 1; }
+message Date { string value = 1; } // YYYY-MM-DD
+message Events { repeated Event events = 1; }
+message Empty {}
+service Calendar {
+  rpc Create(Event) returns (Empty);
+  rpc Update(Event) returns (Empty);
+  rpc Delete(Key) returns (Empty);
+  rpc Day(Date) returns (Events);
+  rpc Week(Date) returns (Events);
+  rpc Month(Date) returns (Events);
 }
