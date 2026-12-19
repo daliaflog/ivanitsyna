@@ -23,6 +23,8 @@ type DomainStat map[string]int
 // GetDomainStat считает адреса электронной почты по доменам в указанной зоне.
 // Например, для зоны ru адреса на mail.ru и yandex.ru учитываются отдельно.
 func GetDomainStat(r io.Reader, domain string) (DomainStat, error) {
+	suffix := "." + domain
+
 	dec := json.NewDecoder(r)
 	counts := make(DomainStat)
 	var row struct{ Email string }
@@ -39,8 +41,12 @@ func GetDomainStat(r io.Reader, domain string) (DomainStat, error) {
 		}
 
 		_, host, ok := strings.Cut(row.Email, "@")
-		dot := strings.LastIndexByte(host, '.')
-		if ok && dot > 0 && strings.EqualFold(host[dot+1:], domain) {
+		if !ok || domain == "" {
+			continue
+		}
+
+		start := len(host) - len(suffix)
+		if strings.EqualFold(host, domain) || (start > 0 && strings.EqualFold(host[start:], suffix)) {
 			counts[strings.ToLower(host)]++
 		}
 	}

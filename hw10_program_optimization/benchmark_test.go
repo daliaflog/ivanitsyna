@@ -53,3 +53,12 @@ func TestDomainBoundaries(t *testing.T) {
 		t.Fatal(stat, err)
 	}
 }
+
+func TestCompoundDomain(t *testing.T) {
+	data := `{"Email":"x@EX.Com.AU"} {"Email":"x@com.au"} {"Email":"x@badcom.au"} {"Email":"x@com.au.org"}`
+	stat, err := GetDomainStat(bytes.NewBufferString(data), "CoM.Au")
+
+	if err != nil || len(stat) != 2 || stat["ex.com.au"] != 1 || stat["com.au"] != 1 {
+		t.Fatal(stat, err)
+	}
+}
