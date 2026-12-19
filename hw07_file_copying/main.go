@@ -2,7 +2,9 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
+	"os"
 )
 
 var (
@@ -19,6 +21,12 @@ func init() {
 
 func main() {
 	flag.Parse()
+
+	if from == "" || to == "" {
+		fmt.Fprintln(os.Stderr, "both -from and -to are required")
+		os.Exit(2)
+	}
+
 	if err := Copy(from, to, offset, limit); err != nil {
 		log.Fatal(err)
 	}
