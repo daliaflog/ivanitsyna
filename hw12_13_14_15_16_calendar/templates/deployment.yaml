@@ -1,2 +1,58 @@
+{{- range $name, $p := .Values.processes }}
+---
 apiVersion: apps/v1
 kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  replicas: {{ $p.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $.Release.Name }}-{{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $.Release.Name }}-{{ $name }}
+      annotations:
+        config-hash: {{ include (print $.Template.BasePath "/config.yaml") $ | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: {{ $p.image | quote }}
+          imagePullPolicy: {{ $.Values.pullPolicy }}
+          args: ["--config=/etc/calendar/config.json"]
+          envFrom:
+            - secretRef:
+                name: {{ $.Values.secretName }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/calendar
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+            {{- if eq $name "api" }}
+            - name: grpc
+              containerPort: 9090
+            {{- else }}
+          env:
+            - name: CALENDAR_HEALTH
+              value: ":8080"
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $.Release.Name }}-config
+{{- end }}
