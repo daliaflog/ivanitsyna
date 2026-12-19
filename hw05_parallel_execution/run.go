@@ -11,49 +11,67 @@ var ErrInvalidWorkers = errors.New("worker count must be positive")
 
 type Task func() error
 
+type errorLimit struct {
+	mu          sync.Mutex
+	failed, max int
+	done        chan struct{}
+}
+
+// record закрывает канал остановки только при достижении лимита.
+func (l *errorLimit) record() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.failed++
+	if l.failed == l.max {
+		close(l.done)
+	}
+}
+
 // Run starts tasks in n goroutines and stops its work when receiving m errors from tasks.
 func Run(tasks []Task, n, m int) error {
 	if n <= 0 {
 		return ErrInvalidWorkers
 	}
 
-	var mu sync.Mutex
+	jobs := make(chan Task)
+	limit := errorLimit{max: m, done: make(chan struct{})}
 	var wg sync.WaitGroup
 
-	next, failed := 0, 0
-	reached := func() bool { return m > 0 && failed >= m }
+	wg.Add(n)
+	for range n {
+		go func() {
+			defer wg.Done()
 
-	worker := func() {
-		defer wg.Done()
+			for task := range jobs {
+				select {
+				case <-limit.done:
+					return
+				default:
+				}
 
-		mu.Lock()
-		defer mu.Unlock()
-
-		for next < len(tasks) && !reached() {
-			task := tasks[next]
-			next++
-
-			mu.Unlock()
-			err := task()
-			mu.Lock()
-
-			if err != nil {
-				failed++
+				if err := task(); err != nil && m > 0 {
+					limit.record()
+				}
 			}
+		}()
+	}
+
+dispatch:
+	for _, task := range tasks {
+		select {
+		case <-limit.done:
+			break dispatch
+		case jobs <- task:
 		}
 	}
-
-	wg.Add(n)
-
-	for range n {
-		go worker()
-	}
-
+	close(jobs)
 	wg.Wait()
 
-	if reached() {
+	select {
+	case <-limit.done:
 		return ErrErrorsLimitExceeded
+	default:
+		return nil
 	}
-
-	return nil
 }
