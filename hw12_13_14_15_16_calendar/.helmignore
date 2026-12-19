@@ -1,0 +1,13 @@
+.git/
+bin/
+build/
+cmd/
+internal/
+api/
+integration/
+deployments/
+docs/
+*.go
+*.exe
+go.mod
+go.sum

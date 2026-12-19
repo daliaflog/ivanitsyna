@@ -1,0 +1,71 @@
+name: Calendar Minikube
+on:
+  push:
+    branches: [hw16_calendar]
+    paths-ignore: ['**/docs/**']
+permissions:
+  contents: read
+jobs:
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: hw12_13_14_15_16_calendar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start single-node cluster
+        run: |
+          curl -fsSLo minikube https://storage.googleapis.com/minikube/releases/v1.35.0/minikube-linux-amd64
+          curl -fsSLo checksum https://storage.googleapis.com/minikube/releases/v1.35.0/minikube-linux-amd64.sha256
+          echo "$(cat checksum)  minikube" | sha256sum -c -
+          sudo install minikube /usr/local/bin/minikube
+          rm minikube checksum
+          minikube start --driver=docker --cpus=2 --memory=4096 --kubernetes-version=v1.32.0
+      - name: Prepare disposable dependencies
+        run: |
+          kubectl wait --for=create serviceaccount/default --namespace=default --timeout=90s
+          kubectl run db --image=postgres:16-alpine --port=5432 --env=POSTGRES_PASSWORD=local --env=POSTGRES_USER=calendar
+          kubectl expose pod db --port=5432
+          kubectl run rabbit --image=rabbitmq:4.0-alpine --port=5672 --env=RABBITMQ_DEFAULT_USER=calendar --env=RABBITMQ_DEFAULT_PASS=local
+          kubectl expose pod rabbit --port=5672
+          kubectl wait --for=condition=Ready pod/db pod/rabbit --timeout=180s
+          kubectl create secret generic calendar-connections \
+            --from-literal=CALENDAR_DSN=postgres://calendar:local@db:5432/calendar?sslmode=disable \
+            --from-literal=CALENDAR_AMQP=amqp://calendar:local@rabbit:5672/
+      - name: Build and load images
+        run: |
+          docker compose -f deployments/docker-compose.yaml build
+          for image in calendar calendar-scheduler calendar-sender; do
+            minikube image load "$image:local"
+          done
+      - name: Migrate and deploy
+        run: |
+          cat migrations/*.sql | kubectl exec -i db -- psql -v ON_ERROR_STOP=1 -U calendar
+          helm lint . --strict
+          helm install otus . --wait --timeout 4m
+          kubectl get deployments,pods,services,ingress
+          kubectl get --raw /api/v1/namespaces/default/services/otus-api:http/proxy/
+      - name: Capture terminal
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xterm xvfb imagemagick
+          export DISPLAY=:90
+          Xvfb :90 -screen 0 1600x1000x24 &
+          sleep 1
+          xterm -title "Calendar" -fa Monospace -fs 12 -geometry 142x45+0+0 -bg '#102036' -fg white -hold \
+            -e bash -c 'set -x; minikube status; kubectl get nodes; kubectl get deployments,pods,services,ingress; kubectl get --raw /api/v1/namespaces/default/services/otus-api:http/proxy/; echo; touch /tmp/ready' &
+          for i in {1..30}; do test -f /tmp/ready && break; sleep 1; done
+          test -f /tmp/ready
+          sleep 1
+          import -window root -trim +repage /tmp/cluster.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minikube
+          path: /tmp/cluster.png
+          if-no-files-found: error
+      - if: failure()
+        run: kubectl get pods,events; kubectl logs -l app=otus-api --tail=20

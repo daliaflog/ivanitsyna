@@ -1,22 +1,19 @@
-replicaCount: 1
-
-image:
-  repository: my-calendar-app
-  tag: "latest"
-  pullPolicy: IfNotPresent
-
-service:
-  type: ClusterIP
-  port: 80
-
+secretName: calendar-connections
+pullPolicy: IfNotPresent
+logLevel: info
+interval: 2s
+queue: calendar
 ingress:
-  enabled: false
-  annotations: {}
-  hosts:
-    - host: chart-example.local
-      paths: []
-  tls: []
-
-resources: {}
-nodeSelector: {}
-affinity: {}
+  enabled: true
+  className: nginx
+  host: calendar.local
+processes:
+  api:
+    image: calendar:local
+    replicas: 1
+  scheduler:
+    image: calendar-scheduler:local
+    replicas: 1
+  sender:
+    image: calendar-sender:local
+    replicas: 1
