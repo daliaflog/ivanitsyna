@@ -38,9 +38,11 @@ run-rabbit:
 
 build:
 	go build -v -o $(BIN) -ldflags "$(LDFLAGS)" ./cmd/calendar
+	go build -o bin/calendar_scheduler ./cmd/calendar_scheduler
+	go build -o bin/calendar_sender ./cmd/calendar_sender
 
 run: build
-	$(BIN) -config ./configs/config.toml
+	$(BIN) -config ./configs/config.json
 
 build-img:
 	docker build \
@@ -55,12 +57,28 @@ version: build
 	$(BIN) version
 
 test:
-	go test -race ./internal/... ./pkg/...
+	go test -race -count=1 ./...
 
 install-lint-deps:
-	(which golangci-lint > /dev/null) || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin v1.57.2
+	(which golangci-lint > /dev/null) || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin v1.63.4
 
 lint: install-lint-deps
 	golangci-lint run ./...
 
 .PHONY: build run build-img run-img version test lint
+
+.PHONY: generate
+generate:
+	go generate ./...
+
+COMPOSE ?= docker compose
+STACK = $(COMPOSE) -f deployments/docker-compose.yaml
+IT = $(STACK) -p otus-calendar-test -f deployments/tests.yaml
+.PHONY: up down integration-tests
+up:
+	$(STACK) up --build -d
+down:
+	$(STACK) down
+integration-tests:
+	@set -e; trap '$(IT) down -v --remove-orphans' EXIT; \
+	$(IT) up --build --abort-on-container-exit --exit-code-from tests

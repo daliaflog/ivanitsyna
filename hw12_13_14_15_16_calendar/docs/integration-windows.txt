@@ -1,0 +1,7 @@
+Windows, PostgreSQL 16.4, RabbitMQ 4.0.5. Процессы запущены напрямую без Docker.
+go test -count=1 -tags integration -v ./integration
+=== RUN   TestCalendar
+{"time":"2026-12-17T11:26:06.9341722+10:00","level":"INFO","msg":"notification","event":"1797471366000000000","title":"test","user":"1797471366000000000","start":"2026-12-17T11:36:06+10:00"}
+--- PASS: TestCalendar (0.62s)
+PASS
+ok  	github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/integration	0.898s

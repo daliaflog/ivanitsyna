@@ -3,5 +3,7 @@ package logger
 import "testing"
 
 func TestLogger(t *testing.T) {
-	// TODO
+	if Setup("bad") == nil {
+		t.Fatal("accepted unknown level")
+	}
 }

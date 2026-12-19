@@ -1,0 +1,15 @@
+services:
+  tests:
+    build:
+      context: ..
+      dockerfile: build/Dockerfile.tests
+    environment:
+      CALENDAR_URL: http://calendar:8080
+      CALENDAR_DSN: postgres://calendar:local@db:5432/calendar?sslmode=disable
+    depends_on:
+      calendar:
+        condition: service_healthy
+      calendar-sender:
+        condition: service_started
+      calendar-scheduler:
+        condition: service_started

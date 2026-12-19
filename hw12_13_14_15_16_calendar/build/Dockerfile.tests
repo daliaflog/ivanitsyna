@@ -1,0 +1,8 @@
+FROM golang:1.23-alpine AS builder
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 go test -c -tags integration -o /tests ./integration
+FROM alpine:3.21
+COPY --from=builder /tests /tests
+USER 65532:65532
+ENTRYPOINT ["/tests", "-test.v", "-test.timeout=60s"]
