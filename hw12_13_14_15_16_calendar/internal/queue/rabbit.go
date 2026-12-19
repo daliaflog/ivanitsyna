@@ -9,6 +9,8 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
+var ErrMalformed = errors.New("malformed notification")
+
 type Rabbit struct {
 	conn *amqp.Connection
 	ch   *amqp.Channel
@@ -78,6 +80,10 @@ func (q *Rabbit) Consume(ctx context.Context, handle func([]byte) error) error {
 
 	for d := range messages {
 		if err := handle(d.Body); err != nil {
+			if !errors.Is(err, ErrMalformed) {
+				return err
+			}
+
 			slog.Error("invalid delivery", "error", err)
 			if err = d.Reject(false); err != nil {
 				return err

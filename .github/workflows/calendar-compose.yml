@@ -1,0 +1,26 @@
+name: Calendar Compose
+on:
+  push:
+    branches: [hw15_calendar]
+    paths-ignore: ['**/docs/**']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: hw12_13_14_15_16_calendar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run integration suite
+        shell: bash
+        run: make integration-tests 2>&1 | tee /tmp/integration.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compose-log
+          path: /tmp/integration.log
