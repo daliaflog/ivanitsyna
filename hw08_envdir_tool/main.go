@@ -1,13 +1,15 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 )
 
 func main() {
 	if len(os.Args) < 3 {
-		log.Fatal("usage: envdir DIR COMMAND [ARG...]")
+		fmt.Fprintln(os.Stderr, "usage: envdir DIR COMMAND [ARG...]")
+		os.Exit(2)
 	}
 
 	env, err := ReadDir(os.Args[1])
