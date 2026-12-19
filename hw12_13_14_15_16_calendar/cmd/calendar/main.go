@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -14,6 +15,7 @@ import (
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/app"
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/config"
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/logger"
+	rpc "github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/server/grpc"
 	internalhttp "github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/server/http"
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/storage"
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/storage/memory"
@@ -73,6 +75,16 @@ func run(path string) error {
 	service := app.App{Store: store}
 	srv := internalhttp.New(cfg.HTTP, service)
 	failed := make(chan error, 2)
+	listener, err := net.Listen("tcp", cfg.GRPC)
+	if err != nil {
+		return err
+	}
+
+	server := rpc.New(service)
+	defer server.Stop()
+
+	go func() { failed <- server.Serve(listener) }()
+
 	go func() { failed <- srv.ListenAndServe() }()
 
 	select {
