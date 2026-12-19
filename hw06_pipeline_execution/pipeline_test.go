@@ -146,5 +146,38 @@ func TestAllStageStop(t *testing.T) {
 
 		require.Len(t, result, 0)
 
+		select {
+		case <-done:
+		default:
+			t.Fatal("пайплайн завершился до сигнала отмены")
+		}
 	})
+}
+
+func TestPassThrough(t *testing.T) {
+	in := make(Bi, 2)
+	in <- nil
+	in <- 42
+	close(in)
+	out := ExecutePipeline(in, nil)
+
+	require.Nil(t, <-out)
+	require.Equal(t, 42, <-out)
+	_, ok := <-out
+
+	require.False(t, ok)
+}
+
+func TestAlreadyCancelled(t *testing.T) {
+	done := make(Bi)
+	close(done)
+
+	for _, in := range []In{nil, make(Bi)} {
+		select {
+		case _, ok := <-ExecutePipeline(in, done):
+			require.False(t, ok)
+		case <-time.After(time.Second):
+			t.Fatal("blocked on input")
+		}
+	}
 }
