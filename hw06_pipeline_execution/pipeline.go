@@ -9,28 +9,26 @@ type (
 type Stage func(in In) (out Out)
 
 // ExecutePipeline соединяет этапы обработки и возвращает канал с результатами.
-// Чтобы остановить обработку, закройте done и прекратите отправку данных в in.
+// Чтобы остановить обработку, закройте done и закройте in после последней отправки.
 func ExecutePipeline(in In, done In, stages ...Stage) Out {
-	for i, stage := range stages {
-		in = stage(forward(in, done, i > 0))
+	for _, stage := range stages {
+		in = stage(forward(in, done))
 	}
 
-	return forward(in, done, len(stages) > 0)
+	return forward(in, done)
 }
 
 // forward передаёт значения из входного канала в выходной.
-// При отмене сначала закрывает выходной канал, затем дочитывает результаты
-// внутреннего этапа, чтобы тот не завис при отправке. Исходный канал остаётся у вызывающего кода.
-func forward(in, done In, internal bool) Out {
+// При отмене сразу закрывает выход и дочитывает вход до закрытия отправителем.
+func forward(in, done In) Out {
 	out := make(Bi)
 	go func() {
 		defer func() {
 			close(out)
-
-			if internal {
+			if in != nil {
 				for range in {
+					// После отмены пропускаем оставшиеся значения.
 					continue
-					// После отмены оставшиеся результаты не нужны.
 				}
 			}
 		}()
@@ -43,11 +41,7 @@ func forward(in, done In, internal bool) Out {
 				if !ok {
 					return
 				}
-				select {
-				case <-done:
-					return
-				default:
-				}
+
 				select {
 				case <-done:
 					return

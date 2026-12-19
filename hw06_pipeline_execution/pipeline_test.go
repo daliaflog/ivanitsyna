@@ -172,12 +172,37 @@ func TestAlreadyCancelled(t *testing.T) {
 	done := make(Bi)
 	close(done)
 
-	for _, in := range []In{nil, make(Bi)} {
+	source := make(Bi)
+	defer close(source)
+
+	for _, in := range []In{nil, source} {
 		select {
 		case _, ok := <-ExecutePipeline(in, done):
 			require.False(t, ok)
 		case <-time.After(time.Second):
 			t.Fatal("blocked on input")
+		}
+	}
+}
+
+func TestCancellationReleasesSender(t *testing.T) {
+	in, done := make(Bi), make(Bi)
+	out := ExecutePipeline(in, done)
+	close(done)
+
+	select {
+	case _, ok := <-out:
+		require.False(t, ok)
+	case <-time.After(time.Second):
+		t.Fatal("выход не закрылся")
+	}
+
+	defer close(in)
+	for i := range 3 {
+		select {
+		case in <- i:
+		case <-time.After(time.Second):
+			t.Fatal("отправитель заблокирован")
 		}
 	}
 }
