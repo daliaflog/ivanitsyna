@@ -2,25 +2,28 @@ package app
 
 import (
 	"context"
+	"time"
+
+	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/storage"
 )
 
-type App struct { // TODO
-}
+type App struct{ storage.Store }
 
-type Logger interface { // TODO
-}
+// Period возвращает события за день, неделю или месяц, начиная с полуночи указанной даты.
+func (a App) Period(ctx context.Context, date time.Time, period string) ([]storage.Event, error) {
+	start := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	var end time.Time
 
-type Storage interface { // TODO
-}
+	switch period {
+	case "day":
+		end = start.AddDate(0, 0, 1)
+	case "week":
+		end = start.AddDate(0, 0, 7)
+	case "month":
+		end = start.AddDate(0, 1, 0)
+	default:
+		return nil, storage.ErrInvalid
+	}
 
-func New(logger Logger, storage Storage) *App {
-	return &App{}
+	return a.List(ctx, start, end)
 }
-
-func (a *App) CreateEvent(ctx context.Context, id, title string) error {
-	// TODO
-	return nil
-	// return a.storage.CreateEvent(storage.Event{ID: id, Title: title})
-}
-
-// TODO
