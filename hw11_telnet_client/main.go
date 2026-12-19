@@ -15,8 +15,9 @@ func main() {
 	timeout := flag.Duration("timeout", 10*time.Second, "connection timeout")
 	flag.Parse()
 
-	if flag.NArg() != 2 || *timeout <= 0 {
-		log.Fatal("usage: go-telnet [--timeout=10s] host port")
+	if flag.NArg() != 2 || flag.Arg(0) == "" || flag.Arg(1) == "" || *timeout <= 0 {
+		fmt.Fprintln(os.Stderr, "usage: go-telnet [--timeout=10s] host port")
+		os.Exit(2)
 	}
 
 	addr := net.JoinHostPort(flag.Arg(0), flag.Arg(1))
