@@ -144,3 +144,32 @@ func TestConcurrentClear(t *testing.T) {
 
 	require.False(t, c.Set("key", 1))
 }
+
+type trackedList struct {
+	List
+	peak int
+}
+
+func (l *trackedList) PushFront(value any) *ListItem {
+	item := l.List.PushFront(value)
+	l.peak = max(l.peak, l.Len())
+
+	return item
+}
+
+func TestEvictBeforeInsert(t *testing.T) {
+	queue := &trackedList{List: NewList()}
+	c := &lruCache{capacity: 1, queue: queue, items: make(map[Key]*ListItem)}
+
+	require.False(t, c.Set("a", 1))
+	require.True(t, c.Set("a", 2))
+	require.False(t, c.Set("b", 3))
+
+	require.Equal(t, 1, queue.peak)
+	_, ok := c.Get("a")
+	require.False(t, ok)
+
+	value, ok := c.Get("b")
+	require.True(t, ok)
+	require.Equal(t, 3, value)
+}
