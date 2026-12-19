@@ -1,1 +1,4 @@
-{"GRPC":":9090","HTTP":":8080","LogFile":"calendar.log", "LogLevel":"info","DSN":""}
+{
+ "HTTP": ":8080", "GRPC": ":9090", "LogFile":"calendar.log", "LogLevel": "info",
+ "DSN": "", "AMQP": "amqp://localhost:5672/", "Queue": "calendar", "Interval": "2s"
+}

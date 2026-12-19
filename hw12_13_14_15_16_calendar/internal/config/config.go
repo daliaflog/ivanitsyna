@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-type Config struct{ HTTP, GRPC, LogLevel, LogFile, DSN string }
+type Config struct{ HTTP, GRPC, LogLevel, LogFile, DSN, AMQP, Queue, Interval string }
 
 // Load читает настройки календаря из файла.
 func Load(path string) (Config, error) {
@@ -22,6 +22,10 @@ func Load(path string) (Config, error) {
 
 	if dsn := os.Getenv("CALENDAR_DSN"); dsn != "" {
 		c.DSN = dsn
+	}
+
+	if url := os.Getenv("CALENDAR_AMQP"); url != "" {
+		c.AMQP = url
 	}
 
 	return c, nil
