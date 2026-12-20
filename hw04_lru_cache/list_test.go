@@ -72,3 +72,25 @@ func TestLinks(t *testing.T) {
 	require.Nil(t, l.Front())
 	require.Nil(t, l.Back())
 }
+
+func TestRemoveTwice(t *testing.T) {
+	l := NewList()
+	first := l.PushBack(1)
+	last := l.PushBack(2)
+
+	l.Remove(first)
+	l.Remove(first)
+	l.MoveToFront(first)
+
+	require.Equal(t, 1, l.Len())
+	require.Same(t, last, l.Front())
+	require.Same(t, last, l.Back())
+	require.Nil(t, last.Prev)
+
+	l.Remove(last)
+	l.Remove(last)
+
+	require.Zero(t, l.Len())
+	require.Nil(t, l.Front())
+	require.Nil(t, l.Back())
+}

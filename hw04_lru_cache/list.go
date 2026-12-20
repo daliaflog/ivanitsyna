@@ -60,8 +60,17 @@ func (l *list) PushFront(v any) *ListItem { return l.insert(&ListItem{Value: v},
 // PushBack добавляет значение в конец списка и возвращает новый элемент.
 func (l *list) PushBack(v any) *ListItem { return l.insert(&ListItem{Value: v}, l.back, nil) }
 
-// Remove удаляет указанный элемент из списка.
+// attached проверяет, связан ли элемент со списком.
+func (l *list) attached(i *ListItem) bool {
+	return i != nil && (i == l.front || i.Prev != nil || i.Next != nil)
+}
+
+// Remove удаляет элемент. Повторное удаление ничего не меняет.
 func (l *list) Remove(i *ListItem) {
+	if !l.attached(i) {
+		return
+	}
+
 	if i.Prev == nil {
 		l.front = i.Next
 	} else {
@@ -81,7 +90,7 @@ func (l *list) Remove(i *ListItem) {
 
 // MoveToFront перемещает указанный элемент в начало списка.
 func (l *list) MoveToFront(i *ListItem) {
-	if i != l.front {
+	if i != l.front && l.attached(i) {
 		l.Remove(i)
 		l.insert(i, nil, l.front)
 	}
