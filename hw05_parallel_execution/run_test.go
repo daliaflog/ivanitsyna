@@ -68,3 +68,57 @@ func TestRun(t *testing.T) {
 		require.LessOrEqual(t, int64(elapsedTime), int64(sumTime/2), "tasks were run sequentially?")
 	})
 }
+
+func TestLimits(t *testing.T) {
+	for _, tc := range []struct {
+		limit, want int
+		err         error
+	}{
+		{-1, 3, nil},
+		{0, 3, nil},
+		{1, 1, ErrErrorsLimitExceeded},
+		{2, 2, ErrErrorsLimitExceeded},
+		{3, 3, ErrErrorsLimitExceeded},
+		{4, 3, nil},
+	} {
+		calls := 0
+		fail := func() error { calls++; return ErrErrorsLimitExceeded }
+
+		require.ErrorIs(t, Run([]Task{fail, fail, fail}, 1, tc.limit), tc.err)
+		require.Equal(t, tc.want, calls)
+	}
+
+	require.ErrorIs(t, Run(nil, -1, 1), ErrInvalidWorkers)
+	require.ErrorIs(t, Run(nil, 0, 1), ErrInvalidWorkers)
+	require.NoError(t, Run(nil, 4, 1))
+	require.NoError(t, Run([]Task{func() error { return nil }}, 5, 1))
+}
+
+func TestConcurrentFailures(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	started := make(chan struct{}, 2)
+	release := make(chan struct{})
+	fail := func() error {
+		started <- struct{}{}
+		<-release
+
+		return errors.New("ошибка задачи")
+	}
+
+	result := make(chan error, 1)
+	go func() { result <- Run([]Task{fail, fail, fail}, 2, 1) }()
+
+	for range 2 {
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			close(release)
+			t.Fatal("задачи не запустились параллельно")
+		}
+	}
+	close(release)
+
+	require.ErrorIs(t, <-result, ErrErrorsLimitExceeded)
+	require.Empty(t, started)
+}
