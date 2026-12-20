@@ -49,13 +49,13 @@ func (c *lruCache) Set(key Key, value any) bool {
 		return true
 	}
 
-	c.items[key] = c.queue.PushFront(e)
-
-	if c.queue.Len() > c.capacity {
+	if c.queue.Len() == c.capacity {
 		last := c.queue.Back()
 		delete(c.items, last.Value.(entry).key)
 		c.queue.Remove(last)
 	}
+
+	c.items[key] = c.queue.PushFront(e)
 
 	return false
 }
