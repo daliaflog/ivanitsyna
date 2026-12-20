@@ -63,3 +63,34 @@ func TestTelnetClient(t *testing.T) {
 		wg.Wait()
 	})
 }
+
+func TestDisconnected(t *testing.T) {
+	c := NewTelnetClient("invalid", time.Second, io.NopCloser(&bytes.Buffer{}), io.Discard)
+
+	require.Error(t, c.Connect())
+	require.ErrorIs(t, c.Send(), net.ErrClosed)
+	require.ErrorIs(t, c.Receive(), net.ErrClosed)
+	require.NoError(t, c.Close())
+}
+
+func TestBinaryStream(t *testing.T) {
+	a, b := net.Pipe()
+	defer a.Close()
+	defer b.Close()
+
+	payload := bytes.Repeat([]byte{0, 255, 1}, 20000)
+	var output bytes.Buffer
+
+	c := client{conn: a, in: io.NopCloser(bytes.NewReader(payload)), out: &output}
+	done := make(chan error, 1)
+	go func() { done <- c.Send() }()
+
+	got := make([]byte, len(payload))
+	_, err := io.ReadFull(b, got)
+
+	require.NoError(t, err)
+	require.NoError(t, <-done)
+	require.Equal(t, payload, got)
+	require.NoError(t, b.Close())
+	require.NoError(t, c.Receive())
+}
