@@ -1,29 +1,37 @@
 package main
 
 import (
-	"errors"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 )
 
 func TestInvalidUsage(t *testing.T) {
-	if os.Getenv("OTUS_TEST_USAGE") == "1" {
-		os.Args = append(os.Args[:1], os.Args[3:]...)
-		main()
-		return
+	const usage = "usage: go-telnet [--timeout=10s] host port\n"
+
+	for _, args := range [][]string{
+		nil,
+		{"host"},
+		{"", "80"},
+		{"host", ""},
+		{"host", "80", "extra"},
+		{"-timeout=0s", "host", "80"},
+		{"-timeout=-1s", "host", "80"},
+		{"-timeout=3s"},
+	} {
+		var stderr strings.Builder
+
+		if code := run(args, &stderr); code != 2 || stderr.String() != usage {
+			t.Errorf("аргументы %q, код %d, подсказка %q", args, code, stderr.String())
+		}
 	}
+}
 
-	for _, args := range [][]string{nil, {"host"}, {"", "80"}, {"host", ""}, {"-timeout=0s", "host", "80"}} {
-		cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestInvalidUsage$", "--"}, args...)...)
-		cmd.Env = append(os.Environ(), "OTUS_TEST_USAGE=1")
-		_, err := cmd.Output()
+func TestFlags(t *testing.T) {
+	for arg, want := range map[string]int{"-h": 0, "-timeout=oops": 2, "-unknown": 2} {
+		var stderr strings.Builder
 
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) || exit.ExitCode() != 2 ||
-			strings.TrimSpace(string(exit.Stderr)) != "usage: go-telnet [--timeout=10s] host port" {
-			t.Fatalf("аргументы %q, ошибка %v, ожидался код 2 и подсказка", args, err)
+		if code := run([]string{arg}, &stderr); code != want || !strings.Contains(stderr.String(), "usage: go-telnet") {
+			t.Errorf("флаг %q, код %d, вывод %q", arg, code, stderr.String())
 		}
 	}
 }
