@@ -2,9 +2,9 @@ package hw10programoptimization
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
 )
 
@@ -20,47 +20,34 @@ type User struct {
 
 type DomainStat map[string]int
 
+// GetDomainStat считает адреса электронной почты по доменам в указанной зоне.
+// Например, для зоны ru адреса на mail.ru и yandex.ru учитываются отдельно.
 func GetDomainStat(r io.Reader, domain string) (DomainStat, error) {
-	u, err := getUsers(r)
-	if err != nil {
-		return nil, fmt.Errorf("get users error: %w", err)
-	}
-	return countDomains(u, domain)
-}
+	suffix := "." + domain
 
-type users [100_000]User
+	dec := json.NewDecoder(r)
+	counts := make(DomainStat)
+	var row struct{ Email string }
 
-func getUsers(r io.Reader) (result users, err error) {
-	content, err := io.ReadAll(r)
-	if err != nil {
-		return
-	}
-
-	lines := strings.Split(string(content), "\n")
-	for i, line := range lines {
-		var user User
-		if err = json.Unmarshal([]byte(line), &user); err != nil {
-			return
+	for {
+		row.Email = ""
+		err := dec.Decode(&row)
+		if errors.Is(err, io.EOF) {
+			return counts, nil
 		}
-		result[i] = user
-	}
-	return
-}
 
-func countDomains(u users, domain string) (DomainStat, error) {
-	result := make(DomainStat)
-
-	for _, user := range u {
-		matched, err := regexp.Match("\\."+domain, []byte(user.Email))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read user: %w", err)
 		}
 
-		if matched {
-			num := result[strings.ToLower(strings.SplitN(user.Email, "@", 2)[1])]
-			num++
-			result[strings.ToLower(strings.SplitN(user.Email, "@", 2)[1])] = num
+		_, host, ok := strings.Cut(row.Email, "@")
+		if !ok || domain == "" {
+			continue
+		}
+
+		start := len(host) - len(suffix)
+		if strings.EqualFold(host, domain) || (start > 0 && strings.EqualFold(host[start:], suffix)) {
+			counts[strings.ToLower(host)]++
 		}
 	}
-	return result, nil
 }
