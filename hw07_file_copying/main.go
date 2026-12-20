@@ -27,6 +27,16 @@ func main() {
 		os.Exit(2)
 	}
 
+	if flag.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: copy -from FILE -to FILE [-offset N] [-limit N]")
+		os.Exit(2)
+	}
+
+	if offset < 0 || limit < 0 {
+		fmt.Fprintln(os.Stderr, "-offset and -limit must be non-negative")
+		os.Exit(2)
+	}
+
 	if err := Copy(from, to, offset, limit); err != nil {
 		log.Fatal(err)
 	}
