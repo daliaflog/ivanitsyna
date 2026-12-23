@@ -55,7 +55,11 @@ version: build
 	$(BIN) version
 
 test:
+ifeq ($(GITHUB_ACTIONS),true)
+	sh test-postgres.sh
+else
 	go test -race -count=1 ./...
+endif
 
 install-lint-deps:
 	(which golangci-lint > /dev/null) || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin v1.63.4
