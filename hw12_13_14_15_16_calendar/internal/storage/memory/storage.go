@@ -50,9 +50,9 @@ func (s *Storage) save(ctx context.Context, e storage.Event, update bool) error 
 		return err
 	}
 
-	_, exists := s.events[e.ID]
+	current, exists := s.events[e.ID]
 
-	if !exists && update {
+	if update && (!exists || current.UserID != e.UserID) {
 		return storage.ErrMissing
 	}
 
@@ -72,7 +72,7 @@ func (s *Storage) save(ctx context.Context, e storage.Event, update bool) error 
 }
 
 // Delete удаляет событие по его идентификатору.
-func (s *Storage) Delete(ctx context.Context, id string) error {
+func (s *Storage) Delete(ctx context.Context, id, userID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -80,7 +80,7 @@ func (s *Storage) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	if _, ok := s.events[id]; !ok {
+	if e, ok := s.events[id]; !ok || e.UserID != userID {
 		return storage.ErrMissing
 	}
 

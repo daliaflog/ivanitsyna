@@ -19,7 +19,13 @@ func New(addr string, service app.App) *http.Server {
 	mux.HandleFunc("POST /events", save(service.Create))
 	mux.HandleFunc("PUT /events/{id}", save(service.Update))
 	mux.HandleFunc("DELETE /events/{id}", func(w http.ResponseWriter, r *http.Request) {
-		respond(w, nil, service.Delete(r.Context(), r.PathValue("id")))
+		userID := r.URL.Query().Get("user_id")
+		if userID == "" {
+			respond(w, nil, storage.ErrInvalid)
+			return
+		}
+
+		respond(w, nil, service.Delete(r.Context(), r.PathValue("id"), userID))
 	})
 	mux.HandleFunc("GET /events/{period}", func(w http.ResponseWriter, r *http.Request) {
 		date, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
@@ -47,7 +53,13 @@ func save(fn func(context.Context, storage.Event) error) http.HandlerFunc {
 		}
 
 		if id := r.PathValue("id"); id != "" {
-			e.ID = id
+			userID := r.URL.Query().Get("user_id")
+			if userID == "" || (e.UserID != "" && e.UserID != userID) {
+				respond(w, nil, storage.ErrInvalid)
+				return
+			}
+
+			e.ID, e.UserID = id, userID
 		}
 
 		respond(w, nil, fn(r.Context(), e))

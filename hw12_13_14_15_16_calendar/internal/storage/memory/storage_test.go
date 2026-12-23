@@ -48,7 +48,7 @@ func TestStorage(t *testing.T) {
 		t.Fatal(list, err)
 	}
 
-	if s.Delete(ctx, e.ID) != nil || !errors.Is(s.Delete(ctx, e.ID), storage.ErrMissing) {
+	if s.Delete(ctx, e.ID, e.UserID) != nil || !errors.Is(s.Delete(ctx, e.ID, e.UserID), storage.ErrMissing) {
 		t.Fatal("delete")
 	}
 }

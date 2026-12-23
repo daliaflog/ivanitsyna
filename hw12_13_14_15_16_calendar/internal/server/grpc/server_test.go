@@ -23,6 +23,16 @@ func TestRPC(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	e.UserId = "other"
+	if _, err := s.Update(ctx, e); status.Code(err) != codes.NotFound {
+		t.Fatal(err)
+	}
+
+	if _, err := s.Delete(ctx, &api.Key{Id: "a", UserId: "other"}); status.Code(err) != codes.NotFound {
+		t.Fatal(err)
+	}
+
+	e.UserId = "u"
 	e.Title = "y"
 	if _, err := s.Update(ctx, e); err != nil {
 		t.Fatal(err)
@@ -35,7 +45,7 @@ func TestRPC(t *testing.T) {
 		}
 	}
 
-	if _, err := s.Delete(ctx, &api.Key{Id: "a"}); err != nil {
+	if _, err := s.Delete(ctx, &api.Key{Id: "a", UserId: "u"}); err != nil {
 		t.Fatal(err)
 	}
 }

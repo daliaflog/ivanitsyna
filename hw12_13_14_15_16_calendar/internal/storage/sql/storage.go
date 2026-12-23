@@ -36,8 +36,8 @@ func (s *Storage) Create(ctx context.Context, e storage.Event) error {
 
 // Update изменяет существующее событие.
 func (s *Storage) Update(ctx context.Context, e storage.Event) error {
-	return s.save(ctx, e, `UPDATE events SET title=$2,owner_id=$3,description=$4,
- starts=$5,ends=$6,reminder_ns=$7 WHERE id=$1`)
+	return s.save(ctx, e, `UPDATE events SET title=$2,description=$4,
+ starts=$5,ends=$6,reminder_ns=$7 WHERE id=$1 AND owner_id=$3`)
 }
 
 func (s *Storage) save(ctx context.Context, e storage.Event, query string) error {
@@ -73,8 +73,8 @@ func changed(result sql.Result, err error) error {
 }
 
 // Delete удаляет событие по его идентификатору.
-func (s *Storage) Delete(ctx context.Context, id string) error {
-	return changed(s.DB.ExecContext(ctx, "DELETE FROM events WHERE id=$1", id))
+func (s *Storage) Delete(ctx context.Context, id, userID string) error {
+	return changed(s.DB.ExecContext(ctx, "DELETE FROM events WHERE id=$1 AND owner_id=$2", id, userID))
 }
 
 // List возвращает события за указанный промежуток времени.

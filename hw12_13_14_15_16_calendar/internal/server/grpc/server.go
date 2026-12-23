@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type server struct {
@@ -60,7 +61,7 @@ func translate(err error) error {
 	}
 }
 
-func save(ctx context.Context, v *api.Event, fn func(context.Context, storage.Event) error) (*api.Empty, error) {
+func save(ctx context.Context, v *api.Event, fn func(context.Context, storage.Event) error) (*emptypb.Empty, error) {
 	start, err := time.Parse(time.RFC3339Nano, v.Start)
 	if err != nil {
 		return nil, translate(storage.ErrInvalid)
@@ -76,22 +77,22 @@ func save(ctx context.Context, v *api.Event, fn func(context.Context, storage.Ev
 		Start: start, End: end, RemindBefore: (*time.Duration)(v.ReminderNs),
 	}
 
-	return &api.Empty{}, translate(fn(ctx, e))
+	return &emptypb.Empty{}, translate(fn(ctx, e))
 }
 
 // Create добавляет событие в календарь.
-func (s *server) Create(ctx context.Context, v *api.Event) (*api.Empty, error) {
+func (s *server) Create(ctx context.Context, v *api.Event) (*emptypb.Empty, error) {
 	return save(ctx, v, s.service.Create)
 }
 
 // Update изменяет существующее событие.
-func (s *server) Update(ctx context.Context, v *api.Event) (*api.Empty, error) {
+func (s *server) Update(ctx context.Context, v *api.Event) (*emptypb.Empty, error) {
 	return save(ctx, v, s.service.Update)
 }
 
 // Delete удаляет событие по его идентификатору.
-func (s *server) Delete(ctx context.Context, v *api.Key) (*api.Empty, error) {
-	return &api.Empty{}, translate(s.service.Delete(ctx, v.Id))
+func (s *server) Delete(ctx context.Context, v *api.Key) (*emptypb.Empty, error) {
+	return &emptypb.Empty{}, translate(s.service.Delete(ctx, v.Id, v.UserId))
 }
 
 // list возвращает события за выбранный период в формате gRPC.

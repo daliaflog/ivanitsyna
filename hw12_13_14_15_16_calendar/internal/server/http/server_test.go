@@ -20,11 +20,16 @@ func TestRoutes(t *testing.T) {
 		{"POST", "/events", "{", 400},
 		{"POST", "/events", body, 204},
 		{"POST", "/events", body, 409},
-		{"PUT", "/events/a", body, 204},
+		{"PUT", "/events/a", body, 400},
+		{"PUT", "/events/a?user_id=b", body, 400},
+		{"PUT", "/events/a?user_id=b", strings.Replace(body, "\"u\"", "\"b\"", 1), 404},
+		{"DELETE", "/events/a", "", 400},
+		{"DELETE", "/events/a?user_id=b", "", 404},
+		{"PUT", "/events/a?user_id=u", body, 204},
 		{"GET", "/events/day?date=2026-01-01", "", 200},
 		{"GET", "/events/week", "", 400},
-		{"DELETE", "/events/a", "", 204},
-		{"DELETE", "/events/a", "", 404},
+		{"DELETE", "/events/a?user_id=u", "", 204},
+		{"DELETE", "/events/a?user_id=u", "", 404},
 	} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.data)))

@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -31,9 +32,9 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CalendarClient interface {
-	Create(ctx context.Context, in *Event, opts ...grpc.CallOption) (*Empty, error)
-	Update(ctx context.Context, in *Event, opts ...grpc.CallOption) (*Empty, error)
-	Delete(ctx context.Context, in *Key, opts ...grpc.CallOption) (*Empty, error)
+	Create(ctx context.Context, in *Event, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	Update(ctx context.Context, in *Event, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	Delete(ctx context.Context, in *Key, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	Day(ctx context.Context, in *Date, opts ...grpc.CallOption) (*Events, error)
 	Week(ctx context.Context, in *Date, opts ...grpc.CallOption) (*Events, error)
 	Month(ctx context.Context, in *Date, opts ...grpc.CallOption) (*Events, error)
@@ -47,9 +48,9 @@ func NewCalendarClient(cc grpc.ClientConnInterface) CalendarClient {
 	return &calendarClient{cc}
 }
 
-func (c *calendarClient) Create(ctx context.Context, in *Event, opts ...grpc.CallOption) (*Empty, error) {
+func (c *calendarClient) Create(ctx context.Context, in *Event, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Empty)
+	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, Calendar_Create_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -57,9 +58,9 @@ func (c *calendarClient) Create(ctx context.Context, in *Event, opts ...grpc.Cal
 	return out, nil
 }
 
-func (c *calendarClient) Update(ctx context.Context, in *Event, opts ...grpc.CallOption) (*Empty, error) {
+func (c *calendarClient) Update(ctx context.Context, in *Event, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Empty)
+	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, Calendar_Update_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -67,9 +68,9 @@ func (c *calendarClient) Update(ctx context.Context, in *Event, opts ...grpc.Cal
 	return out, nil
 }
 
-func (c *calendarClient) Delete(ctx context.Context, in *Key, opts ...grpc.CallOption) (*Empty, error) {
+func (c *calendarClient) Delete(ctx context.Context, in *Key, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Empty)
+	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, Calendar_Delete_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -111,9 +112,9 @@ func (c *calendarClient) Month(ctx context.Context, in *Date, opts ...grpc.CallO
 // All implementations must embed UnimplementedCalendarServer
 // for forward compatibility.
 type CalendarServer interface {
-	Create(context.Context, *Event) (*Empty, error)
-	Update(context.Context, *Event) (*Empty, error)
-	Delete(context.Context, *Key) (*Empty, error)
+	Create(context.Context, *Event) (*emptypb.Empty, error)
+	Update(context.Context, *Event) (*emptypb.Empty, error)
+	Delete(context.Context, *Key) (*emptypb.Empty, error)
 	Day(context.Context, *Date) (*Events, error)
 	Week(context.Context, *Date) (*Events, error)
 	Month(context.Context, *Date) (*Events, error)
@@ -127,13 +128,13 @@ type CalendarServer interface {
 // pointer dereference when methods are called.
 type UnimplementedCalendarServer struct{}
 
-func (UnimplementedCalendarServer) Create(context.Context, *Event) (*Empty, error) {
+func (UnimplementedCalendarServer) Create(context.Context, *Event) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Create not implemented")
 }
-func (UnimplementedCalendarServer) Update(context.Context, *Event) (*Empty, error) {
+func (UnimplementedCalendarServer) Update(context.Context, *Event) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Update not implemented")
 }
-func (UnimplementedCalendarServer) Delete(context.Context, *Key) (*Empty, error) {
+func (UnimplementedCalendarServer) Delete(context.Context, *Key) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Delete not implemented")
 }
 func (UnimplementedCalendarServer) Day(context.Context, *Date) (*Events, error) {

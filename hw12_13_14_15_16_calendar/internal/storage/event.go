@@ -39,6 +39,6 @@ func (e Event) Validate() error {
 type Store interface {
 	Create(context.Context, Event) error
 	Update(context.Context, Event) error
-	Delete(context.Context, string) error
+	Delete(context.Context, string, string) error
 	List(context.Context, time.Time, time.Time) ([]Event, error)
 }
