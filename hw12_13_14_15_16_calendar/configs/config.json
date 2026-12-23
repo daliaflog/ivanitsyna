@@ -1,1 +1,1 @@
-{"HTTP":":8080","LogFile":"calendar.log", "LogLevel":"info","DSN":""}
+{"GRPC":":9090","HTTP":":8080","LogFile":"calendar.log", "LogLevel":"info","DSN":""}

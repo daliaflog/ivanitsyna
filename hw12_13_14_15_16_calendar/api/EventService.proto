@@ -2,6 +2,27 @@ syntax = "proto3";
 
 package event;
 
+import "google/protobuf/empty.proto";
+option go_package = "github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/api;api";
+
 message Event {
-    // TODO
+  string id = 1;
+  string title = 2;
+  string user_id = 3;
+  string description = 4;
+  string start = 5; // RFC3339
+  string end = 6; // RFC3339
+  optional int64 reminder_ns = 7;
+}
+message Key { string id = 1; string user_id = 2; }
+message Date { string value = 1; } // YYYY-MM-DD
+message Events { repeated Event events = 1; }
+
+service Calendar {
+  rpc Create(Event) returns (google.protobuf.Empty);
+  rpc Update(Event) returns (google.protobuf.Empty);
+  rpc Delete(Key) returns (google.protobuf.Empty);
+  rpc Day(Date) returns (Events);
+  rpc Week(Date) returns (Events);
+  rpc Month(Date) returns (Events);
 }

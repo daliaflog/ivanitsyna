@@ -64,6 +64,14 @@ func TestPostgres(t *testing.T) {
 		t.Fatalf("overlap: %v", err)
 	}
 
+	if err = db.Update(ctx, duplicate); !errors.Is(err, storage.ErrMissing) {
+		t.Fatalf("foreign update: %v", err)
+	}
+
+	if err = db.Delete(ctx, event.ID, duplicate.UserID); !errors.Is(err, storage.ErrMissing) {
+		t.Fatalf("foreign delete: %v", err)
+	}
+
 	event.Title = "Планирование"
 	if err = db.Update(ctx, event); err != nil {
 		t.Fatal(err)
@@ -74,7 +82,7 @@ func TestPostgres(t *testing.T) {
 		t.Fatalf("after update: %v, %v", events, err)
 	}
 
-	if err = db.Delete(ctx, event.ID); err != nil {
+	if err = db.Delete(ctx, event.ID, event.UserID); err != nil {
 		t.Fatal(err)
 	}
 

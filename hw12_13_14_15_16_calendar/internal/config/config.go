@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-type Config struct{ HTTP, LogLevel, LogFile, DSN string }
+type Config struct{ HTTP, GRPC, LogLevel, LogFile, DSN string }
 
 // Load читает настройки календаря из файла.
 func Load(path string) (Config, error) {

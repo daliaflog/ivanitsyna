@@ -18,6 +18,8 @@ linters-settings:
           - $gostd
           - github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar
           - github.com/lib/pq
+          - google.golang.org/grpc
+          - google.golang.org/protobuf
       Test:
         files:
           - $test
@@ -25,6 +27,8 @@ linters-settings:
           - $gostd
           - github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar
           - github.com/lib/pq
+          - google.golang.org/grpc
+          - google.golang.org/protobuf
           - github.com/stretchr/testify
 issues:
   exclude-rules:

@@ -68,3 +68,7 @@ lint: install-lint-deps
 	golangci-lint run ./...
 
 .PHONY: build run build-img run-img version test lint
+
+.PHONY: generate
+generate:
+	go generate ./...
