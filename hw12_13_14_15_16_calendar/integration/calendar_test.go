@@ -60,7 +60,7 @@ func TestCalendar(t *testing.T) {
 	}
 
 	request(t, "POST", "/events", data, 204)
-	defer request(t, "DELETE", "/events/"+id, nil, 204)
+	defer request(t, "DELETE", "/events/"+id+"?user_id="+id, nil, 204)
 
 	request(t, "POST", "/events", data, 409)
 	e.ID += "x"
@@ -105,4 +105,42 @@ func TestCalendar(t *testing.T) {
 	}
 
 	t.Fatal("sender did not confirm delivery")
+}
+
+func TestPeriodBoundaries(t *testing.T) {
+	start := time.Date(time.Now().UTC().Year()+1, time.February, 1, 0, 0, 0, 0, time.UTC)
+	owner := fmt.Sprint(time.Now().UnixNano())
+
+	for _, tc := range []struct {
+		period string
+		end    time.Time
+	}{
+		{"day", start.AddDate(0, 0, 1)},
+		{"week", start.AddDate(0, 0, 7)},
+		{"month", start.AddDate(0, 1, 0)},
+	} {
+		t.Run(tc.period, func(t *testing.T) {
+			for i, at := range []time.Time{start, tc.end} {
+				id := fmt.Sprintf("%s-%d", owner, i)
+				event := storage.Event{ID: id, UserID: owner, Title: "boundary", Start: at, End: at.Add(time.Hour)}
+				body, err := json.Marshal(event)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				request(t, "POST", "/events", body, 204)
+				defer request(t, "DELETE", "/events/"+id+"?user_id="+owner, nil, 204)
+			}
+
+			body := request(t, "GET", "/events/"+tc.period+"?date="+start.Format(time.DateOnly), nil, 200)
+			var events []storage.Event
+			if err := json.Unmarshal(body, &events); err != nil {
+				t.Fatal(err)
+			}
+
+			if len(events) != 1 || events[0].ID != owner+"-0" {
+				t.Fatalf("expected only the first boundary, got %s", body)
+			}
+		})
+	}
 }
