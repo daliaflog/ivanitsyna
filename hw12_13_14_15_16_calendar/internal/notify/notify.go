@@ -42,19 +42,41 @@ func Tick(ctx context.Context, s Source, publish Publish, now time.Time) error {
 	}
 }
 
-// Handle проверяет полученное уведомление и записывает его в журнал.
-func Handle(data []byte) error {
+// Decode разбирает уведомление и проверяет обязательные поля.
+func Decode(data []byte) (Message, error) {
 	var m Message
 
 	if err := json.Unmarshal(data, &m); err != nil {
-		return err
+		return m, err
 	}
 
 	if m.ID == "" || m.UserID == "" || m.Start.IsZero() {
-		return errors.New("invalid notification")
+		return m, errors.New("invalid notification")
 	}
 
-	slog.Info("notification", "event", m.ID, "title", m.Title, "user", m.UserID, "start", m.Start)
+	return m, nil
+}
 
-	return nil
+// Log записывает сведения об уведомлении в журнал.
+func Log(m Message) {
+	slog.Info("notification", "event", m.ID, "title", m.Title, "user", m.UserID, "start", m.Start)
+}
+
+// Process проверяет уведомление, записывает его в журнал и возвращает идентификатор события.
+func Process(data []byte) (string, error) {
+	m, err := Decode(data)
+	if err != nil {
+		return "", err
+	}
+
+	Log(m)
+
+	return m.ID, nil
+}
+
+// Handle обрабатывает уведомление, когда идентификатор события не нужен.
+func Handle(data []byte) error {
+	_, err := Process(data)
+
+	return err
 }

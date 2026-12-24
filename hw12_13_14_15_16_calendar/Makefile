@@ -74,3 +74,15 @@ lint: install-lint-deps
 .PHONY: generate
 generate:
 	go generate ./...
+
+COMPOSE ?= docker compose
+STACK = $(COMPOSE) -f deployments/docker-compose.yaml
+IT = $(STACK) -p otus-calendar-test -f deployments/tests.yaml
+.PHONY: up down integration-tests
+up:
+	$(STACK) up --build -d
+down:
+	$(STACK) down
+integration-tests:
+	@set -e; trap '$(IT) down -v --remove-orphans' EXIT; \
+	$(IT) up --build --abort-on-container-exit --exit-code-from tests
