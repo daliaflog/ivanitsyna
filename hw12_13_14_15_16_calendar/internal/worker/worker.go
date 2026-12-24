@@ -50,5 +50,14 @@ func run(path string, job Job) error {
 
 	defer broker.Close()
 
+	if addr := os.Getenv("CALENDAR_HEALTH"); addr != "" {
+		srv, err := health(addr)
+		if err != nil {
+			return err
+		}
+
+		defer srv.Close()
+	}
+
 	return job(ctx, cfg, broker)
 }

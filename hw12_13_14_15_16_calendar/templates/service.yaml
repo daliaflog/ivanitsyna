@@ -1,0 +1,19 @@
+{{- range $name, $_ := .Values.processes }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  selector:
+    app: {{ $.Release.Name }}-{{ $name }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    {{- if eq $name "api" }}
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+    {{- end }}
+{{- end }}

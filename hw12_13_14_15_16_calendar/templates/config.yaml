@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  config.json: |
+    {
+      "HTTP": ":8080", "GRPC": ":9090",
+      "LogLevel": {{ .Values.logLevel | toJson }},
+      "Interval": {{ .Values.interval | toJson }},
+      "Queue": {{ .Values.queue | toJson }}
+    }
