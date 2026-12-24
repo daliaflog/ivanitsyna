@@ -11,8 +11,8 @@ import (
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/storage"
 )
 
-// TestPostgres проверяет хранилище на отдельной временной базе данных.
-func TestPostgres(t *testing.T) {
+// TestPostgresNotifications проверяет хранилище на отдельной временной базе данных.
+func TestPostgresNotifications(t *testing.T) {
 	dsn := os.Getenv("OTUS_TEST_DSN")
 
 	if dsn == "" {
@@ -48,7 +48,7 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	defer s.Delete(ctx, e.ID)
+	defer s.Delete(ctx, e.ID, e.UserID)
 
 	e.ID = "conflict"
 	if err = s.Create(ctx, e); !errors.Is(err, storage.ErrBusy) {
@@ -84,7 +84,7 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !errors.Is(s.Delete(ctx, e.ID), storage.ErrMissing) {
+	if !errors.Is(s.Delete(ctx, e.ID, e.UserID), storage.ErrMissing) {
 		t.Fatal("expired event retained")
 	}
 }

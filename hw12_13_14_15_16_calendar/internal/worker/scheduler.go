@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/daliaflog/ivanitsyna/hw12_13_14_15_16_calendar/internal/config"
@@ -27,15 +28,23 @@ func Schedule(ctx context.Context, c config.Config, b Broker) error {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	for {
-		if err = notify.Tick(ctx, db, b.Publish, time.Now()); err != nil {
-			return err
+	runSchedule(ctx, ticker.C, func() error {
+		return notify.Tick(ctx, db, b.Publish, time.Now())
+	})
+
+	return nil
+}
+
+func runSchedule(ctx context.Context, ticks <-chan time.Time, tick func() error) {
+	for ctx.Err() == nil {
+		if err := tick(); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "Не удалось обработать напоминания", "error", err)
 		}
 
 		select {
 		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
+			return
+		case <-ticks:
 		}
 	}
 }
