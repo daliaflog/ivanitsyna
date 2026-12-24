@@ -38,6 +38,8 @@ run-rabbit:
 
 build:
 	go build -v -o $(BIN) -ldflags "$(LDFLAGS)" ./cmd/calendar
+	go build -o bin/calendar_scheduler ./cmd/calendar_scheduler
+	go build -o bin/calendar_sender ./cmd/calendar_sender
 
 run: build
 	$(BIN) -config ./configs/config.json

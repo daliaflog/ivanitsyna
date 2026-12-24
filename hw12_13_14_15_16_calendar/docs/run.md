@@ -16,4 +16,10 @@ HTTP API использует POST /events, PUT и DELETE /events/{id}?user_id=u
 ```
 Для make generate нужны protoc 28.3, protoc-gen-go v1.35.2 и protoc-gen-go-grpc v1.5.1 в PATH.
 
+Для напоминаний примените также migrations/002_notifications.sql.
+Задайте CALENDAR_AMQP и CALENDAR_DSN, затем запустите bin/calendar_scheduler и bin/calendar_sender.
+Всем процессам можно передать --config. Interval задаёт период опроса.
+Публикация подтверждается брокером до фиксации транзакции. При сбое между этими действиями возможна повторная доставка.
+Тест TestPostgresNotifications запускайте только на отдельной пустой базе с OTUS_TEST_DSN, он проверяет в том числе удаление старых событий.
+
 Поле `LogFile` задаёт путь к файлу журнала API. При пустом значении журнал выводится только в stdout.
